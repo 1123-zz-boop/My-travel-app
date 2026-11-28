@@ -1,0 +1,32 @@
+川行手记 · 部署说明
+==================
+
+一、上传到 GitHub
+把本文件夹里的全部内容（app.py、requirements.txt、.gitignore、.streamlit、assets）
+拖拽到你的 GitHub 仓库根目录即可。
+本包不包含 data.json / users.json（已被 .gitignore 排除），你的真实笔记和账号不会上传。
+
+二、部署到 Streamlit Cloud
+1. 在 share.streamlit.com 新建 App，指向你的仓库，主文件选 app.py，Python 版本选 3.12。
+2. 在 App 的 Settings → Secrets 里填入（想持久化就必填；不填则退回临时文件）：
+
+   [database]
+   url = "postgresql://用户名:密码@主机:5432/数据库名"
+
+   [auth]
+   secret = "一长串随机字符，至少 32 位，用于登录 cookie 签名"
+
+三、用 Supabase（推荐，免费 Postgres）
+1. supabase.com 新建项目 → Project Settings → Database → Connection string。
+2. 复制带密码的 URI，粘到上面 Secrets 的 database.url。
+3. 表（travel_users / travel_posts）会自动创建，无需手动建表。
+4. Supabase 默认走 SSL，代码已自动兼容。
+5. 端口请用 5432（直连 / Session pooler）。不要用 6543 事务模式：
+   驱动用了预备语句，事务池下会报 prepared statement 相关错误。
+
+四、几点说明
+- 不配 database 也能跑，但数据存在 Cloud 临时文件里：重启丢失、所有访客共享。
+  要持久化 + 多用户各自的数据，务必配置数据库。
+- 登录状态现在写在浏览器 cookie（HMAC 签名，30 天有效），刷新浏览器 / 新开标签页都不会掉登录。
+- Streamlit 固定在 1.67.0，暂勿升级：写 cookie 用的 components.html 在更高版本已弃用。
+- 图片会以 base64 存进数据库，单条 100KB 左右；免费额度足够个人使用。
